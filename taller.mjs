@@ -66,6 +66,12 @@ const RUN = {
     const pick = ['tier', 'status', 'character_count', 'character_limit', 'next_character_count_reset_unix', 'can_extend_character_limit', 'allowed_to_extend_character_limit', 'max_credit_limit_extension'];
     save(`${p.id}.json`, JSON.stringify(Object.fromEntries(pick.map((k) => [k, s[k]])), null, 1));
   },
+  async modelos(p) {
+    const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(`${r.status} ${d.error?.message}`);
+    save(`${p.id}.json`, JSON.stringify(d.data.map((m) => m.id).sort()));
+  },
   async voz(p) {
     const d = await (await post(`/v1/text-to-speech/${VOICE}/with-timestamps?output_format=mp3_44100_128`, p.cuerpo)).json();
     save(`${p.id}.mp3`, Buffer.from(d.audio_base64, 'base64'));
