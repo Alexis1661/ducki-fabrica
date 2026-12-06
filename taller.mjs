@@ -67,12 +67,22 @@ const RUN = {
     save(`${p.id}.json`, JSON.stringify(Object.fromEntries(pick.map((k) => [k, s[k]])), null, 1));
   },
   async voz(p) {
-    const d = await (await post(`/v1/text-to-speech/${VOICE}/with-timestamps?output_format=mp3_44100_192`, p.cuerpo)).json();
+    const d = await (await post(`/v1/text-to-speech/${VOICE}/with-timestamps?output_format=mp3_44100_128`, p.cuerpo)).json();
     save(`${p.id}.mp3`, Buffer.from(d.audio_base64, 'base64'));
     save(`${p.id}.json`, JSON.stringify(d.alignment ?? d.normalized_alignment ?? null));
   },
   async musica(p) { save(`${p.id}.mp3`, Buffer.from(await (await post('/v1/music?output_format=mp3_48000_192', p.cuerpo)).arrayBuffer())); },
   async sonido(p) { save(`${p.id}.mp3`, Buffer.from(await (await post('/v1/sound-generation?output_format=mp3_44100_192', p.cuerpo)).arrayBuffer())); },
+  // pictures of the video with the factory's OpenAI key (the ElevenLabs key has no permission for them)
+  async dibujo(p) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(p.cuerpo)) if (k !== 'referencias') form.set(k, v);
+    for (const r of p.cuerpo.referencias) form.append('image[]', new Blob([fs.readFileSync(path.join(dir, r))], { type: 'image/png' }), r);
+    const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, body: form, signal: AbortSignal.timeout(400_000) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(`${r.status} ${d.error?.message}`);
+    save(`${p.id}.png`, Buffer.from(d.data[0].b64_json, 'base64'));
+  },
   imagen: (p) => flow('image', p),
   video: (p) => flow('video', p),
 };
