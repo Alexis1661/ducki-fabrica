@@ -17,6 +17,8 @@ const save = (n, d) => fs.writeFileSync(path.join(out, n), d);
 
 async function post(url, body) {
   const r = await fetch(API + url, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  const cost = [...r.headers].filter(([k]) => /cost|credit|character-c/i.test(k));
+  if (cost.length) fs.appendFileSync(path.join(out, 'costos.txt'), `${url.split('?')[0].replace(VOICE, 'voz')} ${JSON.stringify(cost)}\n`);
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 1500)}`);
   return r;
 }
