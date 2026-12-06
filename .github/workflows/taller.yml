@@ -1,0 +1,43 @@
+# Taller: generates audio, images and clips with ElevenLabs for videos edited by hand.
+# The orders and the results live in the private episodes repo (branch «taller»);
+# nothing about them is printed here, because this repo's logs are public.
+name: Taller
+on:
+  push:
+    branches: [taller]
+concurrency:
+  group: taller
+permissions:
+  contents: read
+jobs:
+  taller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Pedidos
+        env:
+          TOKEN: ${{ secrets.DUCKI_REPO_TOKEN }}
+        run: git clone -q --depth 1 -b taller "https://x-access-token:${TOKEN}@github.com/Alexis1661/ducki-fabrica-episodios.git" /tmp/taller
+      - name: Generar
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+        run: node taller.mjs /tmp/taller
+      - name: Guardar
+        if: ${{ !cancelled() }}
+        env:
+          TOKEN: ${{ secrets.DUCKI_REPO_TOKEN }}
+        run: |
+          cd /tmp/taller
+          git config user.name "fabrica-bot"
+          git config user.email "fabrica-bot@users.noreply.github.com"
+          git add -A -f
+          git diff --cached --quiet && exit 0
+          git commit -q -m "taller: resultados"
+          git push -q "https://x-access-token:${TOKEN}@github.com/Alexis1661/ducki-fabrica-episodios.git" HEAD:taller
